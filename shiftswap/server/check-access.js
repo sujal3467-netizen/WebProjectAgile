@@ -65,11 +65,12 @@ const ROLE_CHECKS = [
   ["GET", "/api/swaps/pending", undefined, 401, 403, 200],
   ["POST", "/api/swaps/99999/approve", undefined, 401, 403, 404],
   ["POST", "/api/swaps/99999/reject", undefined, 401, 403, 404],
+  ["GET", "/api/swaps/99999", undefined, 401, 404, 404],
 ];
 
 // ----- Ownership: right role, but not YOUR thing -----
 // [who, method, path, body, expected, what it proves]
-// (Uses the fresh test data: shift 6 is Aisha's; swap 1 is Leo's.)
+// (Uses the fresh test data: shift 6 is Aisha's; swap 1 is Leo's; swap 2 is between Sara and Aisha.)
 const OWNERSHIP_CHECKS = [
   ["tom", "POST", "/api/swaps", { shift_id: 6 }, 403, "can't offer someone else's shift (BR7)"],
   ["leo", "POST", "/api/swaps/1/accept", undefined, 400, "can't accept your own swap (BR9)"],
@@ -77,6 +78,7 @@ const OWNERSHIP_CHECKS = [
   ["tom", "POST", "/api/swaps", { shift_id: 9, to_user_id: 1 }, 400, "can't offer a shift to a manager"],
   ["tom", "PUT", "/api/swaps/1", { to_user_id: 3 }, 403, "can't change someone else's request"],
   ["tom", "POST", "/api/swaps/1/cancel", undefined, 403, "can't cancel someone else's request"],
+  ["tom", "GET", "/api/swaps/2", undefined, 403, "can't see a swap you're not part of"],
 ];
 
 // ================================ RUN ================================

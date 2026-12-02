@@ -21,7 +21,7 @@ import {
 } from "./routes/shifts.js";
 import {
   handleCreateSwap, handleMySwaps, handleAcceptSwap, handleEditSwap, handleCancelSwap,
-  handlePendingSwaps, handleApproveSwap, handleRejectSwap,
+  handlePendingSwaps, handleApproveSwap, handleRejectSwap, handleFindSwap,
 } from "./routes/swaps.js";
 
 // ----- Settings -----
@@ -68,6 +68,7 @@ const ROUTES = [
   ["GET", "/api/swaps/pending", handlePendingSwaps],
   ["POST", "/api/swaps/:id/approve", handleApproveSwap],
   ["POST", "/api/swaps/:id/reject", handleRejectSwap],
+  ["GET", "/api/swaps/:id", handleFindSwap],       // after /mine and /pending so they still match first
 ];
 
 // ----- Find the route for this request -----
