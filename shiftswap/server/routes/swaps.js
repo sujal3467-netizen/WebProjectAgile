@@ -6,6 +6,7 @@
 //   GET  /api/swaps/mine                                       my swaps            (employees)
 //          ?status= &side=given|taken &from= &to= &page= &limit=   (Week 4, SS-57)
 //   POST /api/swaps/:id/accept                                 take a shift        (employees)
+//   GET  /api/swaps/:id                                        find one swap       (people involved + managers, Portfolio 2)
 //   PUT  /api/swaps/:id            { to_user_id }              change my request   (employees, Week 4, SS-58)
 //   POST /api/swaps/:id/cancel                                 cancel my request   (employees, Week 4, SS-58)
 //   GET  /api/swaps/pending                                    waiting for decision (managers)
@@ -28,6 +29,7 @@ import {
   readPaging, readDateFilter, readChoiceFilter,
 } from "../helpers.js";
 import { runList } from "../list.js";
+import { SwapRequest } from "../classes/SwapRequest.js";   // middle layer: the swap rules
 
 // Every swap we send back has the same shape: the request, its shift,
 // and the names of both employees.
@@ -60,10 +62,14 @@ function describeShift(swap) {
 // toId turns "3" into 3, so the id is always a number from here on.
 // Returns { value } (an id, or null for anyone) or { error }.
 function readColleague(rawId, user) {
-  if (rawId === undefined || rawId === null) return { value: null };
+  // 1. The format rules live in the SwapRequest class (tested in tests/swap_request_test.js)
+  const problem = SwapRequest.checkToUserId(rawId, user.id);
+  if (problem) return { error: problem };
+  const id = SwapRequest.toWholeNumber(rawId);
+  if (id === null) return { value: null };          // left out / null / "" = offered to anyone
+
+  // 2. Then the database check: the id must belong to an employee
   const message = "to_user_id must be another employee's id, or null to offer to anyone";
-  const id = toId(rawId);
-  if (id === null || id === user.id) return { error: message };
   const colleague = db.prepare("SELECT id FROM users WHERE id = ? AND role = 'employee'").get(id);
   if (!colleague) return { error: message };
   return { value: id };
@@ -77,8 +83,9 @@ export async function handleCreateSwap(request) {
   if (error) return error;
 
   const body = await readJson(request);
-  const shiftId = toId(body?.shift_id);
-  if (!shiftId) return errorResponse("Please send the shift_id of the shift to swap", 400);
+  const shiftProblem = SwapRequest.checkShiftId(body?.shift_id);
+  if (shiftProblem) return errorResponse(shiftProblem, 400);
+  const shiftId = SwapRequest.toWholeNumber(body.shift_id);
 
   const shift = db.prepare("SELECT * FROM shifts WHERE id = ?").get(shiftId);
   if (!shift) return errorResponse("Shift not found", 404);
@@ -87,11 +94,10 @@ export async function handleCreateSwap(request) {
   if (shift.assigned_to !== user.id) {
     return errorResponse("You can only swap your own shifts", 403);
   }
-  // ...and that hasn't happened yet.
+  // ...and that hasn't happened yet (and is at most a year ahead).
   const today = db.prepare("SELECT date('now', 'localtime') AS today").get().today;
-  if (shift.shift_date < today) {
-    return errorResponse("You can only swap shifts that haven't happened yet", 400);
-  }
+  const dateProblem = SwapRequest.checkShiftDate(shift.shift_date, today);
+  if (dateProblem) return errorResponse(dateProblem, 400);
 
   // BR8: only one active (pending or accepted) request per shift.
   const active = db.prepare(`
@@ -225,6 +231,24 @@ export function handleAcceptSwap(request, url, params) {
   return jsonResponse(findSwap(id));
 }
 
+// ----- GET /api/swaps/:id  – find one swap request (Portfolio 2: "Find") -----
+// Allowed for the employee who offered it, the colleague it was offered to
+// or who took it, and managers. Anyone else gets 403.
+export function handleFindSwap(request, url, params) {
+  const { user, error } = checkAccess(request);
+  if (error) return error;
+
+  const id = toId(params.id);
+  const swap = id && findSwap(id);
+  if (!swap) return errorResponse("Swap not found", 404);
+
+  const involved = swap.from_user_id === user.id || swap.to_user_id === user.id;
+  if (!involved && user.role !== "manager") {
+    return errorResponse("You can only see swaps you are part of", 403);
+  }
+  return jsonResponse(swap);
+}
+
 // ----- Shared checks for changing MY OWN request (edit and cancel) -----
 // Returns { swap, user } if this employee may change it, or { error }.
 function checkMyRequest(request, params) {
@@ -256,7 +280,7 @@ export async function handleEditSwap(request, url, params) {
 
   // Once a colleague has accepted, it's waiting for the manager:
   // it can still be cancelled, but no longer offered to someone else.
-  if (swap.status !== "pending") {
+  if (!new SwapRequest(swap).canBeChanged()) {
     return errorResponse("Only pending swap requests can be changed – you can still cancel it", 400);
   }
 

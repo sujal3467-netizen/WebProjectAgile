@@ -21,6 +21,7 @@ You need **Deno 2.2 or newer** (`deno --version`; update with `deno upgrade`).
 deno task start          # starts the server on port 8000
 deno task reset-db       # wipes the database and reloads the test data
 deno task check-access   # (server running, fresh data) tests who can call every route
+deno task test           # runs the class tests (boundary tests for the test logs + other tests)
 ```
 
 ### Large test data (Sprint 3, SS-59)
@@ -74,6 +75,7 @@ server/            backend (Sujal; notify.js is Bikram's)
   schema.sql       the 5 tables
   seed.sql         test data
   routes/          API route files (from Week 2)
+  classes/         middle-layer classes: SwapRequest.js (Sujal) – the swap rules, no database code
 www/               the website
   index.html       login page (Masrur)
   employee/        employee pages (Masrur)
@@ -82,6 +84,7 @@ www/               the website
   js/api.js        fetch helper – use this, don't write fetch yourself (Sujal)
   notifications.html, js/notifications.js   bell page (Bikram)
 docs/testing/      test cases (Bikram)
+tests/             class tests: shift_test.js (Lajja), swap_request_test.js (Sujal)
 ```
 
 ## Git workflow
@@ -162,7 +165,7 @@ welcome.textContent = `Hello, ${me.name}`;
 | 404 | Doesn't exist | `{ "error": "Shift not found" }` |
 
 - Dates are `"YYYY-MM-DD"`, times are `"HH:MM"` (24-hour).
-- **Access is checked on the server, never only in the page.** Every protected route starts with `checkAccess(request)` (anyone logged in) or `checkAccess(request, "manager")` / `checkAccess(request, "employee")`. Ownership is checked too: you can only offer your own shift, can't accept your own swap, and only see your own swaps. `deno task check-access` tests all of this (22 checks).
+- **Access is checked on the server, never only in the page.** Every protected route starts with `checkAccess(request)` (anyone logged in) or `checkAccess(request, "manager")` / `checkAccess(request, "employee")`. Ownership is checked too: you can only offer your own shift, can't accept your own swap, and only see your own swaps. `deno task check-access` tests all of this (24 checks).
 - **Bikram – notification routes:** use `checkAccess(request)` and only touch the logged-in user's rows, e.g. `UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?`, so nobody can mark someone else's notifications as read.
 
 ### Route list (the contract)
@@ -298,6 +301,18 @@ const week = await api.get("/api/shifts/week?" + params);
 | POST | `/api/swaps/:id/reject` | M | – | request `rejected`; shift goes back to the original employee |
 | PUT | `/api/swaps/:id` | E (own request) | `{ to_user_id }` (an employee's id, or `null` for anyone) | the request, now offered to someone else – only while `pending` |
 | POST | `/api/swaps/:id/cancel` | E (own request) | – | request `cancelled`; the shift is `assigned` to you again – while `pending` or `accepted` |
+| GET | `/api/swaps/:id` | E (giver or colleague) or M | – | one swap request with its shift and names (Find) – 403 if you're not part of it, 404 if it doesn't exist |
+
+**Validation – the `SwapRequest` class (`server/classes/SwapRequest.js`).** The swap routes check their input with this class, so the same rules are used by the server and by the tests:
+
+| Property | Rule | Error |
+|---|---|---|
+| `shift_id` | required; whole number 1 – 2,147,483,647 | "Please choose a shift to swap." / "The shift id must be a whole number from 1 to 2147483647." |
+| `to_user_id` | optional (null = anyone); whole number 1 – 2,147,483,647; not yourself; must be an employee | "to_user_id must be another employee's id, or null to offer to anyone" / "You can't offer a shift to yourself." |
+| shift date | from today up to 365 days ahead | "You can only swap shifts that haven't happened yet" / "You can only swap shifts up to one year ahead." |
+| `status` | one of `pending`, `accepted`, `approved`, `rejected`, `cancelled` | "The status must be one of: …" |
+
+`deno task test` runs the boundary tests for each property (`tests/swap_request_test_data.js` holds the data, one row per line of the test log) plus tests for the class methods (`isActive`, `canBeChanged`, `canBeCancelled`, `canBeDecided`).
 
 **Swap flow:** `pending` (posted) → `accepted` (a colleague takes it) → `approved` or `rejected` (manager decides). Each step sends a notification to the people involved.
 
