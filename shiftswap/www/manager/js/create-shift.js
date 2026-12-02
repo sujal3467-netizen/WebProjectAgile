@@ -82,20 +82,21 @@ function updatePreview() {
 }
 
 // Check the form. Returns an error message, or "" if everything is fine.
+// Check the form with the Shift class (js/Shift.js), so the page uses
+// exactly the same rules that are tested in tests/shift_test.js.
+// Returns "" when everything is OK, or the first problem found.
 function validate() {
-  if (!dateInput.value) return "Please choose a date.";
-  if (!startInput.value || !endInput.value) return "Please enter a start and end time.";
-  if (toMinutes(endInput.value) <= toMinutes(startInput.value)) {
-    return "The end time must be after the start time.";
-  }
-  if (hoursBetween(startInput.value, endInput.value) > 12) {
-    return "A shift can't be longer than 12 hours.";
-  }
-  if (!positionInput.value) return "Please choose a position.";
-  if (!editId && dateInput.value < formatDate(new Date())) {
-    return "You can't create a shift in the past.";
-  }
-  return "";
+  return Shift.valid(
+    {
+      shiftDate: dateInput.value,
+      startTime: startInput.value,
+      endTime: endInput.value,
+      position: positionInput.value,
+      assignedTo: employeeInput.value || null,
+    },
+    formatDate(new Date()),
+    Boolean(editId)
+  );
 }
 
 async function saveShift(event) {
