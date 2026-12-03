@@ -504,3 +504,106 @@ tbody tr:last-child td {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================
+   Notifications page (Bikram – Portfolio 2)
+   www/notifications.html
+   ========================================== */
+[hidden] {
+  display: none !important;
+}
+
+.btn-small {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  font-size: 14px;
+}
+
+.badge {
+  display: inline-block;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 22px;
+}
+
+.alert {
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+.alert-success { background: #f0fdf4; border-color: #bbf7d0; color: var(--success); }
+.alert-error   { background: #fef2f2; border-color: #fecaca; color: var(--danger); }
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: var(--space-3);
+  align-items: end;
+}
+.filter-buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.notification-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.notification {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-3);
+}
+.notification.unread {
+  border-left: 4px solid var(--primary);
+  background: #eff6ff;
+}
+.notification-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.notification.unread .notification-text {
+  font-weight: 600;
+}
+.notification-meta {
+  margin: 0;
+  font-size: 12px;
+  grid-column: 1;
+}
+.notification-actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: var(--space-3);
+}
+
+@media (max-width: 700px) {
+  .filter-bar { grid-template-columns: 1fr 1fr; }
+  .notification { grid-template-columns: 1fr; }
+  .notification-actions { grid-column: 1; grid-row: auto; flex-wrap: wrap; }
+}
+@media (max-width: 700px) {
+  .notification-actions .btn { width: auto; flex: 1; }
+}

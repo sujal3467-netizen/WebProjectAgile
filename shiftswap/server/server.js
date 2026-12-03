@@ -23,6 +23,11 @@ import {
   handleCreateSwap, handleMySwaps, handleAcceptSwap, handleEditSwap, handleCancelSwap,
   handlePendingSwaps, handleApproveSwap, handleRejectSwap, handleFindSwap,
 } from "./routes/swaps.js";
+import {
+  handleListNotifications, handleCountNotifications, handleRecipients, handleReadAll,
+  handleCreateNotification, handleFindNotification, handleUpdateNotification, handleDeleteNotification,
+} from "./routes/notifications.js";
+import { removeOldNotifications } from "./notify.js";
 
 // ----- Settings -----
 const PORT = 8000;
@@ -69,6 +74,16 @@ const ROUTES = [
   ["POST", "/api/swaps/:id/approve", handleApproveSwap],
   ["POST", "/api/swaps/:id/reject", handleRejectSwap],
   ["GET", "/api/swaps/:id", handleFindSwap],       // after /mine and /pending so they still match first
+
+  // Notifications (Bikram, Portfolio 2) – fixed paths before /:id
+  ["GET", "/api/notifications", handleListNotifications],
+  ["GET", "/api/notifications/count", handleCountNotifications],
+  ["GET", "/api/notifications/recipients", handleRecipients],
+  ["POST", "/api/notifications/read-all", handleReadAll],
+  ["POST", "/api/notifications", handleCreateNotification],
+  ["GET", "/api/notifications/:id", handleFindNotification],
+  ["PUT", "/api/notifications/:id", handleUpdateNotification],
+  ["DELETE", "/api/notifications/:id", handleDeleteNotification],
 ];
 
 // ----- Find the route for this request -----
@@ -120,6 +135,10 @@ async function handleRequest(request) {
     return errorResponse("Something went wrong on the server", 500);
   }
 }
+
+// ----- Data minimisation: delete notifications older than one year (Bikram) -----
+const removed = removeOldNotifications();
+if (removed > 0) console.log(`Removed ${removed} notifications older than one year`);
 
 // ----- Start the server -----
 Deno.serve(
