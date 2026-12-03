@@ -66,6 +66,14 @@ const ROLE_CHECKS = [
   ["POST", "/api/swaps/99999/approve", undefined, 401, 403, 404],
   ["POST", "/api/swaps/99999/reject", undefined, 401, 403, 404],
   ["GET", "/api/swaps/99999", undefined, 401, 404, 404],
+  // Notifications (Bikram, Portfolio 2)
+  ["GET", "/api/notifications", undefined, 401, 200, 200],
+  ["GET", "/api/notifications/count", undefined, 401, 200, 200],
+  ["GET", "/api/notifications/recipients", undefined, 401, 403, 200],
+  ["POST", "/api/notifications", {}, 401, 403, 400],
+  ["GET", "/api/notifications/99999", undefined, 401, 404, 404],
+  ["PUT", "/api/notifications/99999", {}, 401, 404, 404],
+  ["DELETE", "/api/notifications/99999", undefined, 401, 404, 404],
 ];
 
 // ----- Ownership: right role, but not YOUR thing -----
@@ -79,6 +87,10 @@ const OWNERSHIP_CHECKS = [
   ["tom", "PUT", "/api/swaps/1", { to_user_id: 3 }, 403, "can't change someone else's request"],
   ["tom", "POST", "/api/swaps/1/cancel", undefined, 403, "can't cancel someone else's request"],
   ["tom", "GET", "/api/swaps/2", undefined, 403, "can't see a swap you're not part of"],
+  // Notification 1 is Priya's (the manager's): to Tom it looks like it doesn't exist
+  ["tom", "GET", "/api/notifications/1", undefined, 404, "can't see someone else's notification"],
+  ["tom", "PUT", "/api/notifications/1", { is_read: true }, 404, "can't mark someone else's as read"],
+  ["tom", "DELETE", "/api/notifications/1", undefined, 404, "can't delete someone else's notification"],
 ];
 
 // ================================ RUN ================================

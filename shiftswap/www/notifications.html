@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications – ShiftSwap</title>
+  <!-- Bikram: notifications (bell) page for employees AND managers.
+       Presentation layer only – the rules are in server/classes/Notification.js -->
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <strong>⇄ ShiftSwap</strong>
+    <div class="nav-links">
+      <a id="home-link" href="/">Main menu</a>
+      <a href="/notifications.html" aria-current="page">Notifications <span id="unread-badge" class="badge" hidden></span></a>
+      <button id="logout-button" class="btn btn-secondary btn-small" type="button">Log out</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Notifications</h1>
+        <p class="text-muted" id="subtitle">Swap updates and messages from your manager</p>
+      </div>
+      <button id="read-all" class="btn btn-secondary" type="button">Mark all as read</button>
+    </div>
+
+    <div id="message" class="alert" role="status" hidden></div>
+
+    <!-- Managers only: send a message (Add) -->
+    <section id="send-section" class="card mb-3" hidden>
+      <h2 class="card-title">Send a message to staff</h2>
+      <form id="send-form" novalidate>
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label for="send-to">To</label>
+            <select id="send-to" required>
+              <option value="all">All employees</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="send-link">Page to open (optional)</label>
+            <select id="send-link">
+              <option value="">No link</option>
+              <option value="/employee/shifts.html">My shifts</option>
+              <option value="/employee/open-shifts.html">Open shifts</option>
+              <option value="/employee/my-swaps.html">My swap requests</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="send-text">Message <span class="text-muted" id="send-count">0 / 255</span></label>
+          <textarea id="send-text" rows="3" maxlength="300" placeholder="e.g. Please check the rota for next week"></textarea>
+        </div>
+        <button class="btn btn-primary" type="submit">Send</button>
+      </form>
+    </section>
+
+    <!-- Find and filter -->
+    <form id="filter-form" class="filter-bar card mb-3" role="search">
+      <div class="form-group">
+        <label for="filter-q">Search</label>
+        <input id="filter-q" type="search" maxlength="100" placeholder="e.g. Barista" />
+      </div>
+      <div class="form-group">
+        <label for="filter-read">Show</label>
+        <select id="filter-read">
+          <option value="">All</option>
+          <option value="unread">Unread only</option>
+          <option value="read">Read only</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="filter-from">From date</label>
+        <input id="filter-from" type="date" />
+      </div>
+      <div class="form-group filter-buttons">
+        <button class="btn btn-primary" type="submit">Find</button>
+        <button class="btn btn-secondary" type="reset">Clear</button>
+      </div>
+    </form>
+
+    <!-- List -->
+    <ul id="notification-list" class="notification-list" aria-live="polite">
+      <li class="text-muted">Loading…</li>
+    </ul>
+
+    <div class="pager">
+      <button id="prev-page" class="btn btn-secondary" type="button">Previous</button>
+      <span id="page-info" class="text-muted"></span>
+      <button id="next-page" class="btn btn-secondary" type="button">Next</button>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/notifications.js"></script>
+</body>
+</html>

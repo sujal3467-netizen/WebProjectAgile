@@ -75,7 +75,7 @@ server/            backend (Sujal; notify.js is Bikram's)
   schema.sql       the 5 tables
   seed.sql         test data
   routes/          API route files (from Week 2)
-  classes/         middle-layer classes: SwapRequest.js (Sujal) – the swap rules, no database code
+  classes/         middle-layer classes: SwapRequest.js (Sujal), Notification.js (Bikram) – rules, no database code
 www/               the website
   index.html       login page (Masrur)
   employee/        employee pages (Masrur)
@@ -84,7 +84,7 @@ www/               the website
   js/api.js        fetch helper – use this, don't write fetch yourself (Sujal)
   notifications.html, js/notifications.js   bell page (Bikram)
 docs/testing/      test cases (Bikram)
-tests/             class tests: shift_test.js (Lajja), swap_request_test.js (Sujal)
+tests/             class tests: shift_test.js (Lajja), swap_request_test.js (Sujal), notification_test.js (Bikram)
 ```
 
 ## Git workflow
@@ -165,7 +165,7 @@ welcome.textContent = `Hello, ${me.name}`;
 | 404 | Doesn't exist | `{ "error": "Shift not found" }` |
 
 - Dates are `"YYYY-MM-DD"`, times are `"HH:MM"` (24-hour).
-- **Access is checked on the server, never only in the page.** Every protected route starts with `checkAccess(request)` (anyone logged in) or `checkAccess(request, "manager")` / `checkAccess(request, "employee")`. Ownership is checked too: you can only offer your own shift, can't accept your own swap, and only see your own swaps. `deno task check-access` tests all of this (24 checks).
+- **Access is checked on the server, never only in the page.** Every protected route starts with `checkAccess(request)` (anyone logged in) or `checkAccess(request, "manager")` / `checkAccess(request, "employee")`. Ownership is checked too: you can only offer your own shift, can't accept your own swap, and only see your own swaps. `deno task check-access` tests all of this (34 checks).
 - **Bikram – notification routes:** use `checkAccess(request)` and only touch the logged-in user's rows, e.g. `UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?`, so nobody can mark someone else's notifications as read.
 
 ### Route list (the contract)
@@ -396,12 +396,24 @@ await api.post(`/api/swaps/${swap.id}/reject`);
 | GET | `/api/hours/mine` | E | – | `{ hours, hourly_rate, pay }` for my shifts |
 | GET | `/api/staff` | M | – | every employee with their hours and pay |
 
-#### Notifications (Bikram, Sprint 3)
+#### Notifications (Bikram, Portfolio 2)
+
+Everyone only sees and changes **their own** notifications (every query has `AND user_id = ?`). Someone else's notification answers 404, as if it didn't exist. The rules are in `server/classes/Notification.js`.
 
 | Method | Route | Who | Send | Returns |
 |---|---|---|---|---|
-| GET | `/api/notifications` | All | – | my notifications, newest first, plus `unread` count |
-| POST | `/api/notifications/:id/read` | All (own only) | – | `{ ok: true }` |
+| GET | `/api/notifications` | All | `?read=unread\|read` `&q=text` `&from=YYYY-MM-DD` `&page=&limit=` | my notifications, unread first, newest first |
+| GET | `/api/notifications/count` | All | – | `{ unread }` for the badge |
+| GET | `/api/notifications/:id` | All (own only) | – | one notification |
+| PUT | `/api/notifications/:id` | All (own only) | `{ is_read: true\|false }` | the notification |
+| POST | `/api/notifications/read-all` | All | – | `{ ok, updated }` |
+| DELETE | `/api/notifications/:id` | All (own only) | – | `{ ok: true }` |
+| POST | `/api/notifications` | M | `{ user_id: 3 \| "all", message, link? }` | the notification (201), or `{ ok, sent }` for "all" |
+| GET | `/api/notifications/recipients` | M | – | employees a manager can message |
+
+- `message`: 1–255 characters. `link`: optional, must be a ShiftSwap page starting with `/` (no outside websites), up to 100 characters.
+- Notifications older than one year are deleted when the server starts (data minimisation).
+- Page: http://localhost:8000/notifications.html ("Alerts" in every menu).
 
 #### Working now
 
@@ -425,6 +437,7 @@ await api.post(`/api/swaps/${swap.id}/reject`);
 | POST | `/api/swaps/:id/reject` | M | the swap, now `rejected` |
 | PUT | `/api/swaps/:id` | E | the swap, offered to someone else |
 | POST | `/api/swaps/:id/cancel` | E | the swap, now `cancelled` |
+| GET/PUT/DELETE | `/api/notifications…` | All / M | see the Notifications section |
 
 **Quick test without a login page:** start the server, open http://localhost:8000, press F12 → **Console**, and type:
 
