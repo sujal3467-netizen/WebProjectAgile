@@ -64,6 +64,7 @@ async function loadList() {
     drawList(result.items, result.total);
   } catch (error) {
     listBox.innerHTML = "";
+    pageInfo.textContent = "";            // don't show the old count next to an error
     showMessage(error.message, true);
   }
   loadCount();
